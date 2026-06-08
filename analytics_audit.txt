@@ -1,0 +1,33 @@
+import pymysql
+
+connection=pymysql.connect(
+    host="localhost",
+    user="root",
+    password="",
+    database="store_analytics"
+)
+print("connection to MySQL server estblished successfully!")
+try:
+    with connection.cursor() as cursor:
+        sql_query="""select p.product_name, sum(o.quantity * p.price) as total_revenue
+        from products p
+        join orders o on p.product_id=o.product_id
+        group by p.product_id, p.product_name
+        order by total_revenue desc"""
+        print("executing SQL query...")
+        cursor.execute(sql_query)
+        results=cursor.fetchall()
+        print('-' * 40)
+        print(f"{'Total Revenue by Product':^40}")
+        print("-" * 40)
+        print(f"{'product_name':^20} | {'total_revenue':^20}")
+        print("-" * 40)
+        for row in results:
+            print(f"{row[0]:^20} | {row[1]:^20.2f}")
+        print("-" * 40)
+except Exception as error:
+    print(f"Critical error occurred: {error}! Rolling back to the previous state...")
+    connection.rollback()
+finally:
+    connection.close()
+    print("MySQL connection closed successfully!")
